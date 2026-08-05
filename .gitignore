@@ -22,15 +22,18 @@ data/processed/
 data/bias_test/
 models/*.pt
 models/*.onnx
+*.pt
+*.onnx
 runs/
 
 # Logs
 logs/*.csv
 !logs/.gitkeep
 
-# Results — keep the CSVs but not the huge grids
+# Results — keep the CSVs and demo images, exclude huge grids
 results/qualitative_examples/*.png
 results/qualitative_examples/*.jpg
+!results/demo_output/
 
 # IDE
 .idea/
