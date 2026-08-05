@@ -12,6 +12,7 @@ results. This chapter is *description* — the *analysis* comes in Ch. 4.
 - Diagram: camera → YOLO inference → post-process → alert + CSV log.
 - Highlight: no cloud endpoint. Data-flow arrows terminate on the device.
 - Reference `src/detect_live.py` in the appendix.
+- **Figure 3.1** — `report/figures/ch3_method/fig_3_1_system_architecture.png` (draw in draw.io).
 
 ### §3.2 Dataset construction (~150 words + a table)
 - Sources: COCO 2017 `person` subset (cite `lin2014coco`) + Roboflow package set.
@@ -19,6 +20,7 @@ results. This chapter is *description* — the *analysis* comes in Ch. 4.
 - Split ratios: 80/10/10 train/val/test with fixed seed 42.
 - Bias test set (`data/bias_test/`) — describe how it was stratified.
 - Table: source, class, image count, licence.
+- **Figure 3.2** — `report/figures/ch3_method/fig_3_2_dataset_composition.png` (class-balance chart from `notebooks/01_dataset_exploration.ipynb`).
 
 ### §3.3 Preprocessing (~100 words)
 - Letterbox resize to 640×640.
@@ -38,6 +40,7 @@ results. This chapter is *description* — the *analysis* comes in Ch. 4.
 - 50 epochs, batch size 16, imgsz 640, early stopping patience 10.
 - Hardware: [your machine]. Device: MPS / CUDA / CPU.
 - Random seed 42 throughout — reproducibility statement.
+- **Figure 3.3** — `report/figures/ch3_method/fig_3_3_training_config.png` (screenshot of Ultralytics config table from the training terminal).
 
 ### §3.6 Advanced CV task implemented (~80 words)
 - **This satisfies Task 3 of the brief** — call it out explicitly.
@@ -65,6 +68,17 @@ results. This chapter is *description* — the *analysis* comes in Ch. 4.
 - ❌ No reproducibility statement — examiners look for this.
 - ❌ Forgetting to name-check the "advanced CV task" — the brief requires it explicitly.
 
+## Figures / tables in this chapter
+| ID | Content | Source | File |
+|---|---|---|---|
+| Fig 3.1 | System architecture | draw.io | `figures/ch3_method/fig_3_1_system_architecture.png` |
+| Fig 3.2 | Dataset composition | Notebook 01 | `figures/ch3_method/fig_3_2_dataset_composition.png` |
+| Fig 3.3 | Training config screenshot | Terminal | `figures/ch3_method/fig_3_3_training_config.png` |
+| Tab 3.1 | Dataset sources | Native Word table | (in body) |
+| Tab 3.2 | Hyperparameter summary | Native Word table | (in body) |
+
+See `report/SCREENSHOTS_GUIDE.md` for capture instructions and caption templates.
+
 ## Self-review checklist
 - [ ] Word count 700–800.
 - [ ] System diagram figure included and captioned.
@@ -72,3 +86,4 @@ results. This chapter is *description* — the *analysis* comes in Ch. 4.
 - [ ] All numeric hyperparameters explicit (not "standard settings").
 - [ ] Random seed documented.
 - [ ] Advanced CV task named explicitly.
+- [ ] Every figure referenced at least once in the body ("as shown in Figure 3.1 …").

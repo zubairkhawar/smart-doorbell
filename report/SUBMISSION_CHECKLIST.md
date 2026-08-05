@@ -56,6 +56,44 @@ Final sanity-check before uploading to Moodle.
 - [ ] Repo URL included on the last slide of the presentation.
 - [ ] README explains how to reproduce results.
 
+## Figures & screenshots (see `report/SCREENSHOTS_GUIDE.md`)
+### Chapter 3 (methodology)
+- [ ] Fig 3.1 System architecture diagram
+- [ ] Fig 3.2 Dataset composition chart
+- [ ] Fig 3.3 Training config terminal screenshot
+
+### Chapter 4 (evaluation)
+- [ ] Fig 4.1 Training curves
+- [ ] Fig 4.2 Confusion matrix
+- [ ] Fig 4.3 PR curves
+- [ ] Fig 4.4 Benchmark bar chart (optional if Table 4.1 present)
+- [ ] Fig 4.5 Bias deltas per stratum
+- [ ] Fig 4.6 Qualitative 2×3 grid (3 successes + 3 failures)
+- [ ] Table 4.1 Benchmark comparison
+- [ ] Table 4.2 Bias deltas
+
+### Chapter 5 (ethics)
+- [ ] Fig 5.1 Cloud-vs-edge data-flow contrast
+- [ ] Fig 5.2 Activity Monitor showing zero bytes sent
+
+### Appendix (working-system evidence)
+- [ ] Fig A.1 Live person detection
+- [ ] Fig A.2 Live package detection
+- [ ] Fig A.3 Model swap (FPS drop)
+- [ ] Fig A.4 Event log CSV screenshot
+- [ ] Fig A.5 Streamlit dashboard
+- [ ] Fig A.6 VS Code workspace (optional)
+- [ ] Fig A.7 Training terminal (optional)
+- [ ] Fig A.8 Benchmark terminal
+- [ ] Fig A.9 Bias evaluation terminal
+- [ ] Fig A.10 Desktop notification banner (optional)
+
+### Figure hygiene
+- [ ] Every figure numbered sequentially per chapter.
+- [ ] Every figure referenced in the body text at least once.
+- [ ] Every figure captioned below with source attribution where needed.
+- [ ] List of Figures auto-generated in preliminary pages.
+
 ## Final gotchas
 - [ ] Word count on title page matches actual word count.
 - [ ] All figures render at print resolution (>= 150 DPI).

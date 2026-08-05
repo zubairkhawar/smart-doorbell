@@ -18,6 +18,8 @@ project's numbers.
 - Argue your architecture *operationalises* it: no upload = no processing = no data-subject rights request needed.
 - Contrast: Ring's cloud model requires DPIA, retention policy, breach notification pipeline.
 - Cite `ico_cctv_2022` for the UK Information Commissioner's guidance on domestic CCTV.
+- **Figure 5.1** — `report/figures/ch5_ethics/fig_5_1_data_flow_contrast.png` (cloud vs edge data-flow diagram — draw.io).
+- **Figure 5.2** — `report/figures/ch5_ethics/fig_5_2_no_network_egress.png` (Activity Monitor showing zero bytes sent by the detection process — empirical proof of the design claim).
 
 ### §5.2 Surveillance capitalism & the Ring case (~90 words)
 - Cite `gilliard2020luxury` on "luxury surveillance."
@@ -78,6 +80,14 @@ You'll cite ~10 refs in this chapter alone. Good.
 - ❌ Not naming EU AI Act, GDPR, or ICO — postgraduate readers expect them.
 - ❌ Sustainability as an afterthought rather than a quantified claim.
 
+## Figures in this chapter
+| ID | Content | Source | File |
+|---|---|---|---|
+| Fig 5.1 | Cloud vs edge data-flow contrast | draw.io | `figures/ch5_ethics/fig_5_1_data_flow_contrast.png` |
+| Fig 5.2 | Zero network egress proof | Activity Monitor screenshot | `figures/ch5_ethics/fig_5_2_no_network_egress.png` |
+
+See `report/SCREENSHOTS_GUIDE.md` for capture steps and caption templates.
+
 ## Self-review checklist
 - [ ] Word count 500–600.
 - [ ] Every subsection cites at least one authoritative source.
@@ -85,3 +95,4 @@ You'll cite ~10 refs in this chapter alone. Good.
 - [ ] EU AI Act positioning stated.
 - [ ] BCS or ACM Code of Conduct clause referenced.
 - [ ] Reads as *reflection*, not description.
+- [ ] Zero-network-egress figure included (Fig 5.2) — empirical evidence for the privacy claim.
