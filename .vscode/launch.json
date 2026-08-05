@@ -1,0 +1,64 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Prepare dataset",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/prepare_dataset.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Train (YOLOv8n)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/train.py",
+      "args": ["--size", "n", "--epochs", "50"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Train (all sizes)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/train.py",
+      "args": ["--size", "all", "--epochs", "50"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Live detect (webcam)",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/detect_live.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Detect from video file",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/detect_video.py",
+      "args": ["--video", "data/raw/demo.mp4"],
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Benchmark models",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/benchmark.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    },
+    {
+      "name": "Evaluate bias",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/src/evaluate_bias.py",
+      "console": "integratedTerminal",
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

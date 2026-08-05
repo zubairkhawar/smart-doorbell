@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# macOS
+.DS_Store
+
+# Data — do NOT commit large datasets or trained weights
+data/raw/
+data/processed/
+data/bias_test/
+models/*.pt
+models/*.onnx
+runs/
+
+# Logs
+logs/*.csv
+!logs/.gitkeep
+
+# Results — keep the CSVs but not the huge grids
+results/qualitative_examples/*.png
+results/qualitative_examples/*.jpg
+
+# IDE
+.idea/
+.vscode/*.log
+
+# Report build
+report/*.tmp
+report/~$*
+
+# OS
+Thumbs.db

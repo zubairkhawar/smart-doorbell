@@ -1,0 +1,53 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "venv: create",
+      "type": "shell",
+      "command": "python3 -m venv .venv && source .venv/bin/activate && pip install --upgrade pip && pip install -r requirements.txt",
+      "problemMatcher": []
+    },
+    {
+      "label": "prepare dataset",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python src/prepare_dataset.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "train YOLOv8n",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python src/train.py --size n --epochs 50",
+      "problemMatcher": []
+    },
+    {
+      "label": "train all sizes",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python src/train.py --size all --epochs 50",
+      "problemMatcher": []
+    },
+    {
+      "label": "detect live",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python src/detect_live.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "benchmark",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python src/benchmark.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "evaluate bias",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python src/evaluate_bias.py",
+      "problemMatcher": []
+    },
+    {
+      "label": "dashboard (streamlit)",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/streamlit run src/dashboard.py",
+      "problemMatcher": []
+    }
+  ]
+}
