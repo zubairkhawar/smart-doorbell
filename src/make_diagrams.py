@@ -383,6 +383,56 @@ def make_event_log_render(out: Path) -> None:
     print(f"[fig] wrote {out}")
 
 
+def make_training_terminal(out: Path) -> None:
+    """Fig A.6 — snapshot of the training log rendered as a terminal panel."""
+    import re
+
+    log = PROJECT_ROOT / "logs" / "train_n.log"
+    if not log.exists():
+        print(f"[skip] {log} missing")
+        return
+
+    raw = log.read_text(errors="ignore")
+    # Strip ANSI escape codes and carriage-return progress-bar spam.
+    ansi = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
+    raw = ansi.sub("", raw).replace("\r", "\n")
+    lines = [ln for ln in raw.splitlines() if ln.strip()]
+
+    # Slice: keep the model summary block + first epoch header + latest 8 epoch lines
+    interesting = []
+    for i, ln in enumerate(lines):
+        if "layers" in ln or "parameters" in ln or "Transferred" in ln or "GFLOPs" in ln:
+            interesting.append(ln[:110])
+    interesting.append("")
+    # Grab the most recent 12 epoch progress lines (contain the "Epoch" table columns).
+    epoch_lines = [ln for ln in lines
+                   if re.search(r"^\s*\d+/\d+\s+\d", ln) and "640" in ln]
+    interesting.append("Latest training progress (most recent iterations):")
+    interesting.append("Epoch     GPU_mem   box_loss   cls_loss   dfl_loss   Instances   Size")
+    for ln in epoch_lines[-12:]:
+        interesting.append(ln[:110])
+
+    text = "\n".join(interesting)
+
+    # Render as monospaced panel with a dark terminal look.
+    line_count = len(text.splitlines())
+    fig, ax = plt.subplots(figsize=(12, max(4, 0.28 * line_count + 1)))
+    ax.set_facecolor("#0f1418")
+    fig.patch.set_facecolor("#0f1418")
+    ax.axis("off")
+    ax.text(0.02, 0.98, text, family="monospace", fontsize=10,
+            va="top", ha="left", color="#c9d1d9")
+    ax.text(0.5, 1.03, "Figure A.6 — YOLOv8n training terminal (MPS backend, epoch progress)",
+            fontsize=12, fontweight="bold", ha="center", va="bottom",
+            color="#e6edf3", transform=ax.transAxes)
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out, dpi=200, bbox_inches="tight",
+                facecolor="#0f1418", edgecolor="#0f1418")
+    plt.close()
+    print(f"[fig] wrote {out}")
+
+
 def main() -> None:
     make_system_architecture(FIG_DIR_CH3 / "fig_3_1_system_architecture.png")
     make_training_config_panel(FIG_DIR_CH3 / "fig_3_3_training_config.png")
@@ -390,6 +440,7 @@ def main() -> None:
     make_benchmark_bars(FIG_DIR_CH4 / "fig_4_4_benchmark_bars.png")
     make_qualitative_grid(FIG_DIR_CH4 / "fig_4_6_qualitative_grid.png")
     make_event_log_render(FIG_DIR_APP / "fig_a_4_event_log.png")
+    make_training_terminal(FIG_DIR_APP / "fig_a_6_training_terminal.png")
 
 
 if __name__ == "__main__":

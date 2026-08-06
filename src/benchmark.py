@@ -59,35 +59,54 @@ def measure_latency(model, dev: str, iters: int, warmup: int) -> float:
 
 
 def bench_ultralytics(size: str, warmup: int, iters: int) -> dict:
+    """Run val + latency for one YOLOv8 variant, using SEPARATE model instances
+    to avoid the 'Inference tensors do not track version counter' issue on
+    torch 2.13 when val() and predict() share a model."""
     from ultralytics import YOLO
 
     weights = YOLO_TRAINED[size] if YOLO_TRAINED[size].exists() else Path(YOLO_PRETRAINED[size])
     print(f"\n[bench] YOLOv8{size} — weights: {weights}")
-    model = YOLO(str(weights))
 
     row: dict = {"model": f"yolov8{size}", "weights": weights.name}
 
+    # 1) mAP via a dedicated model instance.
     if DATASET_YAML.exists():
-        metrics = model.val(data=str(DATASET_YAML), imgsz=IMG_SIZE,
-                            verbose=False, plots=False, device=device())
-        row["mAP50"] = float(metrics.box.map50)
-        row["mAP50_95"] = float(metrics.box.map)
+        try:
+            val_model = YOLO(str(weights))
+            metrics = val_model.val(data=str(DATASET_YAML), imgsz=IMG_SIZE,
+                                    verbose=False, plots=False, device=device())
+            row["mAP50"] = float(metrics.box.map50)
+            row["mAP50_95"] = float(metrics.box.map)
+            del val_model
+        except Exception as e:
+            print(f"[warn] val failed: {e}")
+            row["mAP50"] = float("nan")
+            row["mAP50_95"] = float("nan")
     else:
         row["mAP50"] = float("nan")
         row["mAP50_95"] = float("nan")
 
-    n_params = sum(p.numel() for p in model.model.parameters())
+    # 2) Params + size + latency via a fresh model instance.
+    lat_model = YOLO(str(weights))
+    n_params = sum(p.numel() for p in lat_model.model.parameters())
     row["params_M"] = n_params / 1e6
     row["size_MB"] = weights.stat().st_size / (1024 * 1024)
-    row["latency_cpu_ms"] = measure_latency(model, "cpu", iters, warmup)
+    try:
+        row["latency_cpu_ms"] = measure_latency(lat_model, "cpu", iters, warmup)
+    except Exception as e:
+        print(f"[warn] cpu latency failed: {e}")
+        row["latency_cpu_ms"] = float("nan")
     try:
         dev = device()
         if dev != "cpu":
-            row[f"latency_{dev}_ms"] = measure_latency(model, dev, iters, warmup)
+            lat_model2 = YOLO(str(weights))
+            row[f"latency_{dev}_ms"] = measure_latency(lat_model2, dev, iters, warmup)
+            del lat_model2
     except Exception as e:
         print(f"[warn] non-CPU latency failed: {e}")
-    row["fps_cpu"] = 1000 / row["latency_cpu_ms"] if row["latency_cpu_ms"] else 0
-    row["energy_proxy"] = row["params_M"] * row["latency_cpu_ms"]
+    row["fps_cpu"] = 1000 / row["latency_cpu_ms"] if row.get("latency_cpu_ms") else 0
+    row["energy_proxy"] = row["params_M"] * row["latency_cpu_ms"] if row.get("latency_cpu_ms") else float("nan")
+    del lat_model
     return row
 
 
