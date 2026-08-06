@@ -433,8 +433,80 @@ def make_training_terminal(out: Path) -> None:
     print(f"[fig] wrote {out}")
 
 
+def make_dataset_composition(out: Path) -> None:
+    """Fig 3.2 — class-balance + bbox-area distribution from the processed splits."""
+    import pandas as pd
+    from src.config import CLASS_NAMES, PROCESSED_DIR
+
+    rows = []
+    for split in ("train", "val", "test"):
+        lbl_dir = PROCESSED_DIR / split / "labels"
+        if not lbl_dir.exists():
+            continue
+        for lbl in lbl_dir.glob("*.txt"):
+            for line in lbl.read_text().strip().splitlines():
+                parts = line.split()
+                if len(parts) != 5:
+                    continue
+                cls_id, cx, cy, w, h = parts
+                rows.append({
+                    "split": split,
+                    "class": CLASS_NAMES[int(cls_id)],
+                    "area": float(w) * float(h),
+                })
+    if not rows:
+        print(f"[skip] no labels found under {PROCESSED_DIR}")
+        return
+    df = pd.DataFrame(rows)
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 4.5))
+
+    # Left: class balance per split
+    counts = df.groupby(["split", "class"]).size().unstack(fill_value=0)
+    counts = counts.reindex(index=["train", "val", "test"])
+    counts.plot(kind="bar", ax=ax1,
+                color={"person": "#3A5A80", "package": "#3A6B4A"})
+    ax1.set_title("Class balance across splits")
+    ax1.set_ylabel("annotation count")
+    ax1.set_xlabel("split")
+    ax1.tick_params(axis="x", rotation=0)
+    ax1.legend(title="class", loc="upper right")
+    ax1.grid(axis="y", alpha=0.3)
+
+    # Right: bbox area distribution (log y)
+    import numpy as np
+    for cls, colour in [("person", "#3A5A80"), ("package", "#3A6B4A")]:
+        sub = df[df["class"] == cls]["area"]
+        if not sub.empty:
+            ax2.hist(sub, bins=60, alpha=0.55, label=cls, color=colour)
+    ax2.set_title("Bounding-box area distribution")
+    ax2.set_xlabel("normalised bbox area (fraction of image)")
+    ax2.set_ylabel("count (log scale)")
+    ax2.set_yscale("log")
+    ax2.legend()
+    ax2.grid(axis="y", alpha=0.3)
+
+    # Annotate totals as a small caption line
+    total = len(df)
+    per_class = df["class"].value_counts().to_dict()
+    caption = (f"Total annotations: {total:,}  "
+               f"|  person: {per_class.get('person', 0):,}"
+               f"  |  package: {per_class.get('package', 0):,}")
+
+    plt.suptitle(
+        f"Figure 3.2 — Dataset composition ({caption})",
+        fontsize=11.5, fontweight="bold", y=1.03,
+    )
+    plt.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close()
+    print(f"[fig] wrote {out}")
+
+
 def main() -> None:
     make_system_architecture(FIG_DIR_CH3 / "fig_3_1_system_architecture.png")
+    make_dataset_composition(FIG_DIR_CH3 / "fig_3_2_dataset_composition.png")
     make_training_config_panel(FIG_DIR_CH3 / "fig_3_3_training_config.png")
     make_data_flow_contrast(FIG_DIR_CH5 / "fig_5_1_data_flow_contrast.png")
     make_benchmark_bars(FIG_DIR_CH4 / "fig_4_4_benchmark_bars.png")
