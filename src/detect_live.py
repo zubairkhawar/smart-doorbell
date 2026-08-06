@@ -43,7 +43,14 @@ from src.config import (
 CLASS_COLORS = {
     "person": (0, 200, 255),
     "package": (0, 255, 120),
+    # Package-adjacent COCO classes shown when the fine-tuned model isn't loaded yet.
+    "suitcase": (0, 255, 120),
+    "backpack": (0, 255, 120),
+    "handbag": (0, 255, 120),
 }
+
+# Classes surfaced by the doorbell (broadened for the pretrained-COCO fallback).
+_ALLOWED_CLASSES = {"person", "package", "suitcase", "backpack", "handbag"}
 
 
 def load_model(path: Path | str):
@@ -75,12 +82,21 @@ def append_event(model_tag: str, cls: str, conf: float,
                     cls, f"{conf:.3f}", x, y, ww, hh, model_tag])
 
 
+_NOTIFY_DISABLED = False
+
+
 def notify(title: str, message: str) -> None:
+    global _NOTIFY_DISABLED
+    if _NOTIFY_DISABLED:
+        return
     try:
         from plyer import notification
-        notification.notify(title=title, message=message, app_name="Smart Doorbell", timeout=3)
-    except Exception:
-        pass  # notifications are non-critical
+        notification.notify(title=title, message=message,
+                            app_name="Smart Doorbell", timeout=3)
+    except BaseException as e:
+        # Never let a notification failure crash the detector.
+        _NOTIFY_DISABLED = True
+        print(f"[notify] disabled after error: {e}")
 
 
 def draw_overlay(frame, model_tag: str, fps: float, latency_ms: float,
@@ -161,8 +177,7 @@ def main() -> None:
                 cls_id = int(b.cls)
                 # Ultralytics COCO weights use different class map; guard by name.
                 cls_name = r.names.get(cls_id, str(cls_id))
-                # Only surface person / package regardless of model type.
-                if cls_name not in ("person", "package"):
+                if cls_name not in _ALLOWED_CLASSES:
                     continue
                 conf = float(b.conf)
                 x1, y1, x2, y2 = [int(v) for v in b.xyxy[0].tolist()]
