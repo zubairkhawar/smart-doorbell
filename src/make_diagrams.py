@@ -21,7 +21,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src.config import PROJECT_ROOT
 
 FIG_DIR_CH3 = PROJECT_ROOT / "report" / "figures" / "ch3_method"
+FIG_DIR_CH4 = PROJECT_ROOT / "report" / "figures" / "ch4_eval"
 FIG_DIR_CH5 = PROJECT_ROOT / "report" / "figures" / "ch5_ethics"
+FIG_DIR_APP = PROJECT_ROOT / "report" / "figures" / "appendix_demo"
 
 BOX_STYLE = dict(boxstyle="round,pad=0.6", linewidth=1.4)
 ARROW_STYLE = dict(arrowstyle="-|>", mutation_scale=18, linewidth=1.6, color="#333")
@@ -219,10 +221,175 @@ def make_training_config_panel(out: Path) -> None:
     print(f"[fig] wrote {out}")
 
 
+def make_benchmark_bars(out: Path) -> None:
+    """Fig 4.4 — grouped bar chart from results/benchmark_results.csv."""
+    import pandas as pd
+
+    csv = PROJECT_ROOT / "results" / "benchmark_results.csv"
+    if not csv.exists():
+        print(f"[skip] {csv} not found — run src/benchmark.py first")
+        return
+    df = pd.read_csv(csv)
+
+    fig, axes = plt.subplots(1, 3, figsize=(13, 4.2))
+    colours = ["#3A5A80", "#5A7DAA", "#8FA9C7", "#B23A3A"]
+
+    # Latency (CPU)
+    axes[0].bar(df["model"], df["latency_cpu_ms"], color=colours[:len(df)])
+    axes[0].set_title("CPU latency (ms) — lower is better")
+    axes[0].set_ylabel("ms per inference")
+    axes[0].tick_params(axis="x", rotation=25)
+
+    # Params vs size
+    axes[1].bar(df["model"], df["params_M"], color=colours[:len(df)])
+    axes[1].set_title("Model size (M params) — lower is better")
+    axes[1].set_ylabel("parameters (millions)")
+    axes[1].tick_params(axis="x", rotation=25)
+
+    # mAP (skips NaN — pretrained rows blank)
+    if df["mAP50"].notna().any():
+        axes[2].bar(df["model"], df["mAP50"], color=colours[:len(df)])
+        axes[2].set_title("mAP@0.5 — higher is better")
+        axes[2].set_ylabel("mAP@0.5")
+        axes[2].set_ylim(0, 1)
+    else:
+        axes[2].text(0.5, 0.5,
+                     "mAP@0.5 requires\nfine-tuned weights\n(run after training)",
+                     ha="center", va="center", fontsize=10,
+                     color="#666", transform=axes[2].transAxes)
+        axes[2].set_title("mAP@0.5")
+        axes[2].set_xticks([])
+        axes[2].set_yticks([])
+    axes[2].tick_params(axis="x", rotation=25)
+
+    plt.suptitle("Figure 4.4 — Benchmark comparison across detector variants",
+                 fontsize=12, fontweight="bold", y=1.02)
+    plt.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close()
+    print(f"[fig] wrote {out}")
+
+
+def make_qualitative_grid(out: Path) -> None:
+    """Fig 4.6 — 2x3 grid of YOLO inference on test-set images (or fallbacks)."""
+    from ultralytics import YOLO
+
+    trained = PROJECT_ROOT / "models" / "yolov8n_doorbell.pt"
+    model_path = trained if trained.exists() else "yolov8n.pt"
+    print(f"[fig 4.6] using model: {model_path}")
+    model = YOLO(str(model_path))
+
+    # Pick 6 images: prefer test split, fall back to sample images.
+    test_dir = PROJECT_ROOT / "data" / "processed" / "test" / "images"
+    candidates = sorted(test_dir.glob("*.jpg"))[:60] if test_dir.exists() else []
+    if len(candidates) < 6:
+        fallback = PROJECT_ROOT / "data" / "raw"
+        candidates += sorted(fallback.glob("*.jpg"))
+    if len(candidates) < 6:
+        # As a last resort, run on the ultralytics sample images.
+        candidates += [Path(p) for p in [
+            ".venv/lib/python3.13/site-packages/ultralytics/assets/bus.jpg",
+            ".venv/lib/python3.13/site-packages/ultralytics/assets/zidane.jpg",
+        ]]
+
+    # Try to get a mix of person + package images by stride-sampling.
+    import random
+    random.seed(42)
+    if len(candidates) > 6:
+        candidates = random.sample(candidates, 6)
+    candidates = candidates[:6]
+
+    import cv2
+    fig, axes = plt.subplots(2, 3, figsize=(13, 8))
+    axes_flat = axes.flatten()
+    for i, img_path in enumerate(candidates):
+        if not img_path.exists():
+            axes_flat[i].axis("off")
+            continue
+        results = model.predict(source=str(img_path), conf=0.25,
+                                 iou=0.5, verbose=False, save=False)
+        r = results[0]
+        annotated = r.plot()
+        annotated_rgb = cv2.cvtColor(annotated, cv2.COLOR_BGR2RGB)
+
+        axes_flat[i].imshow(annotated_rgb)
+        axes_flat[i].axis("off")
+
+        n_det = len(r.boxes)
+        classes = sorted({r.names[int(b.cls)] for b in r.boxes})
+        caption = f"({chr(97 + i)}) {n_det} detections: {', '.join(classes) if classes else 'none'}"
+        axes_flat[i].set_title(caption, fontsize=9.5)
+
+    plt.suptitle("Figure 4.6 — Qualitative detection examples (2x3 grid)",
+                 fontsize=12, fontweight="bold", y=1.00)
+    plt.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out, dpi=180, bbox_inches="tight", facecolor="white")
+    plt.close()
+    print(f"[fig] wrote {out}")
+
+
+def make_event_log_render(out: Path) -> None:
+    """Fig A.4 — nicely styled table of the latest event log rows."""
+    import pandas as pd
+
+    log = PROJECT_ROOT / "logs" / "events.csv"
+    if not log.exists() or log.stat().st_size == 0:
+        print(f"[skip] {log} empty — run detect_live.py first")
+        return
+    df = pd.read_csv(log)
+    if df.empty:
+        print(f"[skip] {log} has no rows")
+        return
+
+    # Keep the last 15 rows for readability.
+    df_show = df.tail(15).copy()
+    # Format numeric bbox columns for compact display.
+    for c in ("bbox_x", "bbox_y", "bbox_w", "bbox_h"):
+        if c in df_show.columns:
+            df_show[c] = df_show[c].astype(int)
+    if "confidence" in df_show.columns:
+        df_show["confidence"] = df_show["confidence"].map(lambda v: f"{float(v):.2f}")
+
+    fig, ax = plt.subplots(figsize=(12, max(3.5, 0.32 * len(df_show) + 1.5)))
+    ax.axis("off")
+
+    tab = ax.table(
+        cellText=df_show.values.tolist(),
+        colLabels=df_show.columns.tolist(),
+        cellLoc="left",
+        colLoc="left",
+        loc="upper center",
+    )
+    tab.auto_set_font_size(False)
+    tab.set_fontsize(9)
+    tab.scale(1, 1.35)
+
+    # Style header row.
+    for col_idx in range(len(df_show.columns)):
+        cell = tab[(0, col_idx)]
+        cell.set_facecolor("#3A5A80")
+        cell.set_text_props(color="white", fontweight="bold")
+
+    ax.set_title(
+        f"Figure A.4 — Local event log ({len(df)} events total; showing last {len(df_show)})",
+        fontsize=12, fontweight="bold", pad=12,
+    )
+    plt.tight_layout()
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.savefig(out, dpi=200, bbox_inches="tight", facecolor="white")
+    plt.close()
+    print(f"[fig] wrote {out}")
+
+
 def main() -> None:
     make_system_architecture(FIG_DIR_CH3 / "fig_3_1_system_architecture.png")
     make_training_config_panel(FIG_DIR_CH3 / "fig_3_3_training_config.png")
     make_data_flow_contrast(FIG_DIR_CH5 / "fig_5_1_data_flow_contrast.png")
+    make_benchmark_bars(FIG_DIR_CH4 / "fig_4_4_benchmark_bars.png")
+    make_qualitative_grid(FIG_DIR_CH4 / "fig_4_6_qualitative_grid.png")
+    make_event_log_render(FIG_DIR_APP / "fig_a_4_event_log.png")
 
 
 if __name__ == "__main__":
